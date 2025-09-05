@@ -1,0 +1,21 @@
+# Node
+node_modules/
+.pnp.*
+.vscode/
+dist/
+build/
+
+# .NET
+bin/
+obj/
+.vscode/.netcore*
+*.user
+*.suo
+*.vs/
+
+# Docker
+docker-compose.override.yml
+
+# secrets
+.env.local
+.env.*.local

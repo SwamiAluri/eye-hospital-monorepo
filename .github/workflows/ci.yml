@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main", "develop" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      ACR_NAME: ${{ secrets.ACR_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore and test .NET
+        run: |
+          dotnet restore
+          dotnet build --no-restore
+          # run unit tests
+          dotnet test --no-build --verbosity normal
+
+      - name: Install pnpm
+        run: npm i -g pnpm
+
+      - name: Build Frontends
+        run: |
+          pnpm -w install
+          pnpm --filter ./apps/hospital-web build
+
+      - name: ACR Login
+        uses: azure/docker-login@v1
+        with:
+          login-server: ${{ secrets.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build and push function image (appointments)
+        run: |
+          docker build -t ${{ secrets.ACR_LOGIN_SERVER }}/appointments:${{ github.sha }} ./services/appointments
+          docker push ${{ secrets.ACR_LOGIN_SERVER }}/appointments:${{ github.sha }}
+
+      # repeat for other services / frontends or change to matrix job

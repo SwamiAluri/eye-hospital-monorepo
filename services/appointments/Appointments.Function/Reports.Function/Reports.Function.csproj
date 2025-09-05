@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-Reports.Function-78477ab5-b23f-4dc2-aa32-6e9db1843791</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="../Auth.Function\**\*.cs" />
+    <Compile Remove="../Billing.Function\**\*.cs" />
+    <Compile Remove="../Patients.Function\**\*.cs" />
+  </ItemGroup>
+</Project>

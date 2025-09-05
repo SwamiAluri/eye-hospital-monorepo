@@ -1,0 +1,56 @@
+
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: eh_user
+      POSTGRES_PASSWORD: eh_pass
+      POSTGRES_DB: eh_db
+    ports:
+      - 5432:5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    ports:
+      - 6379:6379
+
+  appointments:
+    build:
+      context: ./services/appointments
+      dockerfile: Dockerfile
+    depends_on:
+      - postgres
+    environment:
+      - ConnectionStrings__Default=Host=postgres;Username=eh_user;Password=eh_pass;Database=eh_db
+    ports:
+      - 7071:80
+
+  hospital-web:
+    build:
+      context: ./apps/hospital-web
+    ports:
+      - 3000:80
+    depends_on:
+      - appointments
+
+  hr-web:
+    build:
+      context: ./apps/hr-web
+    ports:
+      - 3001:80
+    depends_on:
+      - appointments
+
+  patient-web:
+    build:
+      context: ./apps/patient-web
+    ports:
+      - 3002:80
+    depends_on:
+      - appointments
+
+volumes:
+  pgdata:

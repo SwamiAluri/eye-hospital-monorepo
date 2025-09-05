@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-Auth.Function-fc8e1e1b-e649-44cf-87d0-c510f452ef2c</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="../Billing.Function\**\*.cs" />
+    <Compile Remove="../Patients.Function\**\*.cs" />
+    <Compile Remove="../Reports.Function\**\*.cs" />
+  </ItemGroup>
+</Project>

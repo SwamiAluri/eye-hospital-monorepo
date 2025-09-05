@@ -1,0 +1,281 @@
+name: eye-hospital-setup
+version: "1.0"
+description: "Scaffold eye-hospital monorepo: folder layout, apps, services, Dockerfiles, docker-compose, VS Code configs, GitHub workflows, infra skeletons."
+# NOTE: Copilot Agent runtimes differ. These steps assume a POSIX shell environment (Linux/macOS/WSL).
+tasks:
+  - id: create-folder-structure
+    run:
+      - sh: |
+          set -eux
+          mkdir -p apps/patient-expo apps/patient-web apps/hospital-web apps/hr-web \
+                   services/{auth,appointments,patients,billing,reports,ai-worker} \
+                   libs/{ui,shared,infra-utils} infra/{k8s,helm,terraform} \
+                   .github/workflows .vscode scripts docs
+          # tiny placeholder solution/root file
+          echo "# eye-hospital monorepo" > README.md
+          echo "pnpm-workspace:\n- 'apps/*'\n- 'services/*'\n- 'libs/*'" > pnpm-workspace.yaml
+
+  - id: init-pnpm-workspace
+    run:
+      - sh: |
+          set -eux
+          # initialize package manager workspace metadata
+          pnpm init -w --yes
+          # add workspace package.json if not exists
+          if [ ! -f package.json ]; then
+            cat > package.json <<'JSON'
+{
+  "name": "eye-hospital-monorepo",
+  "private": true,
+  "workspaces": ["apps/*","services/*","libs/*"],
+  "scripts": {
+    "bootstrap": "pnpm -w install",
+    "dev": "concurrently \"pnpm --filter apps/* dev\" \"pnpm --filter services/* dev\""
+  },
+  "devDependencies": {}
+}
+JSON
+          fi
+
+  - id: create-slnx-and-dotnet-solution
+    run:
+      - sh: |
+          set -eux
+          # lightweight marker solution file for cross-tooling (not required to be a real sln)
+          echo "EyeHospital.slnx" > EyeHospital.slnx
+          # create a common global.json for dotnet SDK (optional)
+          cat > global.json <<'JSON'
+{
+  "sdk": { "version": "8.0.100" }
+}
+JSON
+
+  - id: scaffold-dotnet-func-appointments
+    run:
+      - sh: |
+          set -eux
+          cd services/appointments
+          dotnet new worker -n Appointments.Function -f net8.0
+          cd Appointments.Function
+          # add minimal packages commonly used
+          dotnet add package Microsoft.Azure.Functions.Worker.Sdk --prerelease || true
+          dotnet add package Serilog.Extensions.Logging
+          dotnet add package Microsoft.Extensions.Configuration.AzureKeyVault
+          # create multi-stage Dockerfile (runtime image: azure-functions/dotnet-isolated:4-dotnet-isolated8.0)
+          cat > Dockerfile <<'DOCKER'
+# build
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish -c Release -o /app
+
+# runtime
+FROM mcr.microsoft.com/azure-functions/dotnet-isolated:4-dotnet-isolated8.0
+ENV AzureFunctionsJobHost__Logging__Console__IsEnabled=true
+WORKDIR /home/site/wwwroot
+COPY --from=build /app .
+DOCKER
+
+          # add placeholder host.json & local.settings.json
+          cat > host.json <<'JSON'
+{
+  "version": "2.0",
+  "logging": { "applicationInsights": { "samplingSettings": { "isEnabled": true } } }
+}
+JSON
+          cat > local.settings.json <<'JSON'
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true"
+  }
+}
+JSON
+
+  - id: scaffold-react-vite
+    run:
+      - sh: |
+          set -eux
+          cd apps/hospital-web
+          pnpm create vite@latest . -- --template react
+          # add Dockerfile for production + nginx
+          cat > Dockerfile <<'DOCKER'
+FROM node:18-alpine AS build
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN npm i -g pnpm
+RUN pnpm install
+COPY . .
+RUN pnpm build
+
+FROM nginx:stable-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+DOCKER
+
+  - id: scaffold-hr-web
+    run:
+      - sh: |
+          set -eux
+          cd apps/hr-web
+          pnpm create vite@latest . -- --template react
+          # add a similar Dockerfile
+          cat > Dockerfile <<'DOCKER'
+FROM node:18-alpine AS build
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN npm i -g pnpm
+RUN pnpm install
+COPY . .
+RUN pnpm build
+
+FROM nginx:stable-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+DOCKER
+
+  - id: scaffold-expo-patient
+    run:
+      - sh: |
+          set -eux
+          cd apps/patient-expo
+          npx create-expo-app -t blank . || true
+          # create a small README linking shared libs
+          echo "This Expo app should share libs/ui via workspace. Add 'libs/ui' as a workspace package." > README.md
+
+  - id: add-docker-compose-dev
+    run:
+      - sh: |
+          set -eux
+          cat > docker-compose.dev.yml <<'YAML'
+version: "3.8"
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: dev
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: eyebase
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7
+    command: redis-server --save 60 1
+  appointments:
+    build: ./services/appointments/Appointments.Function
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=eyebase;Username=dev;Password=dev
+volumes:
+  pgdata:
+YAML
+
+  - id: add-vscode-configs
+    run:
+      - sh: |
+          set -eux
+          mkdir -p .vscode
+          cat > .vscode/launch.json <<'JSON'
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": ".NET Launch (Functions)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "func: host start",
+      "program": "${workspaceFolder}/services/appointments/Appointments.Function/bin/Debug/net8.0/App.dll",
+      "cwd": "${workspaceFolder}/services/appointments/Appointments.Function"
+    }
+  ]
+}
+JSON
+          cat > .vscode/tasks.json <<'JSON'
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "docker-compose: up",
+      "type": "shell",
+      "command": "docker compose -f docker-compose.dev.yml up --build",
+      "problemMatcher": []
+    }
+  ]
+}
+JSON
+
+  - id: add-github-actions-ci
+    run:
+      - sh: |
+          set -eux
+          mkdir -p .github/workflows
+          cat > .github/workflows/ci.yml <<'YAML'
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: 8.0.x
+      - name: Install pnpm
+        run: npm i -g pnpm
+      - name: Install dependencies
+        run: pnpm -w install
+      - name: Build frontends
+        run: pnpm --filter apps/* build
+      - name: Build dotnet
+        run: dotnet build
+YAML
+
+  - id: add-infra-skeletons
+    run:
+      - sh: |
+          set -eux
+          mkdir -p infra/helm/eye-hospital/templates
+          cat > infra/helm/Chart.yaml <<'YAML'
+apiVersion: v2
+name: eye-hospital
+version: 0.1.0
+YAML
+          mkdir -p infra/terraform
+          cat > infra/terraform/main.tf <<'TF'
+# Terraform skeleton: providers and placeholder resources for RG, ACR, AKS, KeyVault
+terraform {
+  required_providers { azurerm = { source = "hashicorp/azurerm" } }
+}
+provider "azurerm" { features = {} }
+# add resources here
+TF
+
+  - id: add-serilog-config
+    run:
+      - sh: |
+          set -eux
+          cat > libs/infra-utils/serilog-template.json <<'JSON'
+{
+  "Serilog": {
+    "Using": ["Serilog.Sinks.Console"],
+    "MinimumLevel": "Information",
+    "WriteTo": [
+      { "Name": "Console" }
+    ]
+  }
+}
+JSON
+
+  - id: finalize
+    run:
+      - sh: |
+          set -eux
+          echo "Scaffold complete. Review created files and run 'pnpm -w install' then 'docker compose -f docker-compose.dev.yml up --build' to bring up the dev stack."

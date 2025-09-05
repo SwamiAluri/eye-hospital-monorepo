@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: appointments
+  labels:
+    app: appointments
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: appointments
+  template:
+    metadata:
+      labels:
+        app: appointments
+    spec:
+      containers:
+        - name: appointments
+          image: acrEhsdevcentralindia.azurecr.io/appointments:latest
+          ports:
+            - containerPort: 80
+          env:
+            - name: ConnectionStrings__Default
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: connectionString
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: appointments
+spec:
+  selector:
+    app: appointments
+  ports:
+    - port: 80
+      targetPort: 80
+  type: ClusterIP
