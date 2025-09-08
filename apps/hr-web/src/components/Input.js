@@ -1,0 +1,2 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+export const Input = ({ label, error, className = '', ...props }) => (_jsxs("div", { className: "mb-4", children: [label && _jsx("label", { className: "block text-olive-700 mb-1 font-medium", children: label }), _jsx("input", { className: `w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-olive-400 bg-beige-50 border-olive-200 text-olive-900 ${className}`, ...props }), error && _jsx("p", { className: "text-red-600 text-xs mt-1", children: error })] }));

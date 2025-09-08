@@ -1,26 +1,29 @@
 import React from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { DashboardPage } from "./pages/DashboardPage";
+import { SampleThemeUsage } from "./components/SampleThemeUsage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { PatientSearchPage } from "./pages/PatientSearchPage";
 import { StaffPatientViewPage } from "./pages/StaffPatientViewPage";
+import { ConsentManagementPage } from "./pages/ConsentManagementPage";
+import { ConsentHistoryPage } from "./pages/ConsentHistoryPage";
 import { ToastContainer } from "./components/ToastContainer";
 
-// Simple navigation for demo
-export const App: React.FC = () => {
-  const [route, setRoute] = React.useState("profile");
-  let page = null;
-  if (route === "profile") page = <ProfilePage />;
-  else if (route === "search") page = <PatientSearchPage />;
-  else if (route === "staff") page = <StaffPatientViewPage />;
-  else page = <div>Not found</div>;
-  return (
-    <>
-      <nav>
-        <button onClick={() => setRoute("profile")}>Profile</button>
-        <button onClick={() => setRoute("search")}>Patient Search</button>
-        <button onClick={() => setRoute("staff")}>Staff/Admin View</button>
-      </nav>
-      {page}
-      <ToastContainer />
-    </>
-  );
-};
+const App: React.FC = () => (
+  <BrowserRouter>
+    <Routes>
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/dashboard" element={<DashboardPage />} />
+      <Route path="/theme-demo" element={<SampleThemeUsage />} />
+  <Route path="/consent" element={<ConsentManagementPage />} />
+  <Route path="/consent-history" element={<ConsentHistoryPage />} />
+      <Route path="/profile" element={<ProfilePage />} />
+      <Route path="/search" element={<PatientSearchPage />} />
+      <Route path="/staff" element={<StaffPatientViewPage />} />
+      <Route path="*" element={<div>Not found</div>} />
+    </Routes>
+    <ToastContainer />
+  </BrowserRouter>
+);
+
+export default App;

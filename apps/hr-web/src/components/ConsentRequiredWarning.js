@@ -1,0 +1,3 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { Alert } from '../components/Alert';
+export const ConsentRequiredWarning = ({ onAcknowledge }) => (_jsx(Alert, { type: "warning", children: _jsxs("div", { className: "flex flex-col gap-2", children: [_jsx("span", { className: "font-semibold", children: "Consent Required" }), _jsx("span", { children: "You must have valid patient consent for this action. Please check the patient's consent status and history before proceeding." }), onAcknowledge && (_jsx("button", { className: "bg-olive-600 text-beige-50 px-3 py-1 rounded mt-2 self-start", onClick: onAcknowledge, children: "Acknowledge" }))] }) }));

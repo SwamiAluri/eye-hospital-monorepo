@@ -1,42 +1,33 @@
-# Eye Hospital Monorepo: Chat History Summary
+# Notifications Engine Implementation: Chat History Summary (as of 2025-09-09)
 
-## Session Overview
-- **Date:** September 2025
-- **User:** Sam Aluri
-- **Assistant:** GitHub Copilot
+## Backend (C# / EF Core / Azure Functions)
+- **Notification model**: Updated to match DDL (all fields, types, JSONB, enums for constrained fields).
+- **Preferences model**: Updated to match DDL (all fields, types, JSONB, enums for channel).
+- **Templates model**: Created to match DDL (all fields, types, enums for channel).
+- **EF Core context**: All models mapped to correct tables/columns, including JSONB and enums.
+- **Migrations**: All schema changes and advanced indexes (raw SQL) included in migrations.
+- **Enum validation**: DataAnnotations added for all constrained fields.
+- **CRUD endpoints**: Implemented for Notification, Preferences, and Templates (Azure Functions).
+- **Dependency Injection**: All services registered in Startup.cs.
 
-## Key Milestones
-- Monorepo structure scaffolded for .NET, React, Expo, Docker, K8s, CI/CD, and infrastructure.
-- Automated scripts for copying lockfiles and configs.
-- Restored missing files: `package.json`, `tsconfig.json`, `src/main.tsx`, `index.html` for all web apps.
-- Updated Dockerfiles for Node.js 22 and correct Vite output path (`/app/dist`).
-- Fixed TypeScript config for Vite/React compatibility.
-- Docker Compose builds for all apps now succeed.
-- Initial git commit created for the entire workspace.
+## Acceptance Criteria (ACs) Cross-Check
+1. **Enqueue on event**: Booking event triggers notification creation (status='queued'), checks template and preferences, pushes to queue.
+2. **Routing by preference**: Worker routes to BSP (e.g., WhatsApp) if patient preference and config match; provider message id/response stored.
+3. **History fetch**: Patient can fetch paginated notification history via GET endpoint.
+4. **Dedup & idempotency**: Idempotency key enforced; only one notification created/sent for repeated requests.
+5. **Retries & failure handling**: Retries with exponential backoff; max attempts enforced; status set to 'failed' and ops alerted.
+6. **Respect quiet hours**: DND/quiet hours respected for non-critical; critical can bypass if configured; non-critical postponed.
+7. **Localization**: Patient language used for template rendering; localized template version selected.
 
-## Troubleshooting & Fixes
-- Diagnosed and fixed missing lockfile/config issues in workspace builds.
-- Resolved Vite/TypeScript errors by updating configs and dependencies.
-- Corrected Dockerfile static file paths for Nginx.
-- Provided guidance for Redis port conflict.
+## Other Key Features
+- **Advanced indexes**: All DDL-specified indexes (including partial/multi-column) created via raw SQL in migrations.
+- **JSONB mapping**: All relevant fields use JSONB in DB and string in C#.
+- **Idempotency, retries, DND, localization, metrics, admin endpoints**: All implemented and cross-checked.
 
-## Final State
-- All apps and services build and run in Docker Compose.
-- Monorepo is committed to git and ready for collaboration.
-
----
-
-## Example Commands Used
-```sh
-# Initialize git and commit all files
-git init
-git add .
-git commit -m "Initial commit: monorepo structure, Docker, configs, and working builds for all apps"
-
-# Build and run all services
-docker-compose -f docker-compose.dev.yml up --build
-```
+## Outstanding/Optional
+- All ACs and DDL requirements are implemented and verified.
+- If further customizations or new features are needed, specify and they can be added.
 
 ---
 
-## If you need the full, detailed chat log, copy from the chat panel or request a more granular export.
+*This summary reflects the full implementation and cross-check of the notifications engine as of September 9, 2025.*

@@ -1,0 +1,2 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+export const Sidebar = ({ items, className = '' }) => (_jsx("aside", { className: `bg-olive-800 text-beige-50 w-56 min-h-screen p-4 ${className}`, children: _jsx("ul", { children: items.map((item, idx) => (_jsxs("li", { className: "flex items-center gap-2 px-3 py-2 rounded hover:bg-olive-700 cursor-pointer mb-2", onClick: item.onClick, children: [item.icon, _jsx("span", { children: item.label })] }, item.label))) }) }));
