@@ -4,8 +4,12 @@ import { createStackNavigator } from "@react-navigation/stack";
 import { ProfilePage } from "./pages/ProfilePage";
 import { PatientSearchPage } from "./pages/PatientSearchPage";
 import { StaffPatientViewPage } from "./pages/StaffPatientViewPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { SampleThemeUsage } from "./components/SampleThemeUsage";
 import { useAuth } from "./hooks/useAuth";
 import { View, Text, Button } from "react-native";
+import { ConsentManagementScreen } from "./pages/ConsentManagementScreen";
+import { AuditLogScreen } from "./pages/AuditLogScreen";
 
 const Stack = createStackNavigator();
 
@@ -29,6 +33,10 @@ const App: React.FC = () => {
           <Stack.Screen name="Login" component={LoginPage} />
         ) : (
           <>
+            <Stack.Screen name="Dashboard" children={() => <DashboardPage onNavigate={() => {}} activeRoute="dashboard" />} />
+            <Stack.Screen name="ThemeDemo" component={SampleThemeUsage} />
+            <Stack.Screen name="ConsentManagement" component={ConsentManagementScreen} />
+            <Stack.Screen name="AuditLog" component={AuditLogScreen} />
             <Stack.Screen name="Profile" component={ProfilePage} />
             <Stack.Screen name="PatientSearch" component={PatientSearchPage} />
             {(user.role === "admin" || user.role === "staff") && (
